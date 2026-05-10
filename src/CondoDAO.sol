@@ -34,50 +34,55 @@ contract CondoDAO {
 
     receive() external payable {}
 
-    function createProposal(address payable _contractor, uint256 _amount, string memory _description) external returns (uint256) {
+    function createProposal(address payable _contractor, uint256 _amount, string memory _description)
+        external
+        returns (uint256)
+    {
         uint256 proposalId = proposals.length;
-        
-        proposals.push(Proposal({
-            contractor: _contractor,
-            amount: _amount,
-            description: _description,
-            snapshotBlock: block.number,
-            deadline: block.timestamp + 1 weeks,
-            votesFor: 0,
-            executed: false
-        }));
-        
+
+        proposals.push(
+            Proposal({
+                contractor: _contractor,
+                amount: _amount,
+                description: _description,
+                snapshotBlock: block.number,
+                deadline: block.timestamp + 1 weeks,
+                votesFor: 0,
+                executed: false
+            })
+        );
+
         return proposalId;
     }
 
     function vote(uint256 _proposalId) external {
         Proposal storage proposal = proposals[_proposalId];
-        
+
         if (block.timestamp >= proposal.deadline) revert VotingEnded();
         if (hasVoted[_proposalId][msg.sender]) revert AlreadyVoted();
 
         uint256 weight = governanceToken.getPastVotes(msg.sender, proposal.snapshotBlock);
 
         if (weight == 0) revert ZeroVotingWeight();
-        
+
         proposal.votesFor += weight;
         hasVoted[_proposalId][msg.sender] = true;
     }
 
     function executeProposal(uint256 _proposalId) external {
         Proposal storage proposal = proposals[_proposalId];
-        
+
         if (block.timestamp < proposal.deadline) revert VotingActive();
         if (proposal.executed) revert ProposalAlreadyExecuted();
         if (address(this).balance < proposal.amount) revert InsufficientBalance();
 
         uint256 pastTotalSupply = governanceToken.getPastTotalSupply(proposal.snapshotBlock);
-        
+
         if (proposal.votesFor * 2 <= pastTotalSupply) revert QuorumNotReached();
 
         proposal.executed = true;
 
-        (bool success, ) = proposal.contractor.call{value: proposal.amount}("");
+        (bool success,) = proposal.contractor.call{value: proposal.amount}("");
         if (!success) revert TransferFailed();
     }
 }
