@@ -11,39 +11,54 @@ async function main() {
   ];
 
   const contractAddress = "0xf2c8C87565E38298f112F4d769a78262Ea906413"; 
-
   const dao = new ethers.Contract(contractAddress, abi, provider);
 
-  console.log(`Підключено до контракту CondoDAO за адресою: ${contractAddress}`);
-  console.log("--------------------------------------------------");
+  const CHECK_VOTER_ADDRESS = "0x328809Bc894f92807417D2dAD6b7C998c1aFdac6";
+  const CHECK_PROPOSAL_INDEX = 0;
+
+  console.log(`Reading status of DAO: ${contractAddress}`);
+  console.log("==================================================");
 
   try {
-    // Token address
-    const tokenAddress = await dao.governanceToken();
-    console.log(`🔗 Адреса токена CondoToken: ${tokenAddress}`);
+    const tokenAddr = await dao.governanceToken();
+    console.log(`🔗 Vote token: ${tokenAddr}\n`);
 
-    // Proposal 0
-    console.log("⏳ Читаємо пропозицію №0...");
-    const proposal = await dao.proposals(0);
+    // --- Proposals list ---
+    console.log("📋 LIST OF ALL PROPOSALS:");
+    let i = 0;
+    let endReached = false;
 
-    console.log(`\n📄 Дані пропозиції №0:`);
-    console.log(`Підрядник (Contractor): ${proposal.contractor}`);
-    console.log(`Сума (Amount): ${ethers.formatEther(proposal.amount)} ETH`);
-    console.log(`Опис (Description): ${proposal.description}`);
-    console.log(`Блок фіксації (Snapshot Block): ${proposal.snapshotBlock.toString()}`);
-    const deadlineDate = new Date(Number(proposal.deadline) * 1000);
-    console.log(`Дедлайн (Deadline): ${deadlineDate.toLocaleString()}`);
-    console.log(`Голосів "ЗА" (Votes For): ${ethers.formatEther(proposal.votesFor)} CVT`);
-    console.log(`Виконано (Executed): ${proposal.executed}`);
+    while (!endReached) {
+      try {
+        const p = await dao.proposals(i);
+        
+        console.log(`\n--- Proposal #${i} ---`);
+        console.log(`📝 Description: ${p.description}`);
+        console.log(`👷 Contractor: ${p.contractor}`);
+        console.log(`💰 Amount: ${ethers.formatEther(p.amount)} ETH`);
+        console.log(`🗳️ VotesFor: ${ethers.formatEther(p.votesFor)} CVT`);
+        console.log(`📅 Deadline: ${new Date(Number(p.deadline) * 1000).toLocaleString()}`);
+        console.log(`✅ Executed: ${p.executed ? "Да" : "Нет"}`);
+        
+        i++;
+      } catch (e) {
+        endReached = true;
+        if (i === 0) console.log("No proposals yet.");
+      }
+    }
 
-    // One voter
-    const testAddress = "0x0000000000000000000000000000000000000000";
-    const voted = await dao.hasVoted(0, testAddress);
-    console.log(`\nЧи голосувала адреса ${testAddress}? ${voted ? "Так" : "Ні"}`);
+    // --- Check if voter has voted ---
+    console.log("\n==================================================");
+    console.log(`🔍 VOTING STATUS:`);
+    
+    const voted = await dao.hasVoted(CHECK_PROPOSAL_INDEX, CHECK_VOTER_ADDRESS);
+    
+    console.log(`Proposal ID: ${CHECK_PROPOSAL_INDEX}`);
+    console.log(`Voter: ${CHECK_VOTER_ADDRESS}`);
+    console.log(`Status: ${voted ? "VOTED ✅" : "NOT VOTED ❌"}`);
 
   } catch (error) {
-    console.error("\n❌ Помилка читання. Можливо, контракт ще не задеплоєний за цією адресою, або масив proposals порожній (немає пропозиції з ID 0).");
-    console.error(error.shortMessage || error.message);
+    console.error("❌ Critical error:", error.message);
   }
 }
 
