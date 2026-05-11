@@ -45,7 +45,7 @@ contract CondoDAO {
                 contractor: _contractor,
                 amount: _amount,
                 description: _description,
-                snapshotBlock: block.number,
+                snapshotBlock: block.number - 1,
                 deadline: block.timestamp + 1 weeks,
                 votesFor: 0,
                 executed: false
