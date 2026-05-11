@@ -60,7 +60,7 @@ contract CondoDAOTest is Test {
 
         assertEq(_contractor, contractor);
         assertEq(_amount, amount);
-        assertEq(_snapshotBlock, block.number);
+        assertEq(_snapshotBlock, block.number - 1);
         assertEq(_deadline, block.timestamp + 1 weeks);
     }
 
@@ -237,6 +237,8 @@ contract CondoDAOTest is Test {
         fuzzToken.delegate(alice);
         vm.prank(bob);
         fuzzToken.delegate(bob);
+
+        vm.roll(block.number + 1);
 
         // Запускаем голосование
         uint256 pid = fuzzDao.createProposal(contractor, 5 ether, "Fix roof");
